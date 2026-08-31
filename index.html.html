@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sipnayan Showdown: Integer Fact or Bluff!</title>
+<style>
+:root{--blue:#0038a8;--red:#ce1126;--yellow:#fcd116;--ink:#172554;--card:rgba(255,255,255,.95);--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#e0f2fe,#fff7d6 48%,#fee2e2);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:
+radial-gradient(circle at 10% 20%,#fff 0 4px,transparent 5px),
+radial-gradient(circle at 90% 15%,#fff 0 5px,transparent 6px),
+linear-gradient(90deg,transparent 49%,rgba(0,56,168,.06) 50%,transparent 51%)}
+header{text-align:center;padding:18px 12px 8px}
+.flag{height:10px;max-width:850px;margin:auto;border-radius:10px;background:linear-gradient(90deg,var(--blue) 0 33%,#fff 33% 66%,var(--red) 66%)}
+h1{font-size:clamp(30px,6vw,58px);margin:12px 0 2px;color:var(--blue);text-shadow:2px 2px #fff}
+.subtitle{font-weight:900;color:#7f1d1d}
+.wrap{max-width:1050px;margin:auto;padding:12px 16px 55px}
+.card{background:var(--card);border:3px solid #bfdbfe;border-radius:25px;padding:22px;box-shadow:0 12px 30px #1e3a8a22;margin-bottom:16px}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end}
+label{font-weight:900;display:block;margin-bottom:6px}
+select,input{width:100%;padding:13px;border:3px solid #93c5fd;border-radius:14px;font-weight:800;font-size:16px;background:#fff}
+button{border:0;border-radius:15px;padding:13px 18px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 5px #0002;transition:.15s}
+button:hover{transform:translateY(-2px)}
+.primary{background:var(--blue);color:#fff}.gold{background:var(--yellow);color:#172554}
+.game{display:none}.hud{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.badge{text-align:center;padding:10px 7px;border-radius:13px;background:#eff6ff;font-weight:900}
+.hearts{color:var(--red);letter-spacing:3px}.timer{color:#9a3412}
+.progress{height:13px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:10px 0 18px}.progress div{height:100%;background:linear-gradient(90deg,var(--blue),var(--yellow),var(--red));width:0;transition:.3s}
+.arena{display:grid;grid-template-columns:180px 1fr 180px;gap:15px;align-items:center}
+.avatar{text-align:center;font-size:85px;animation:bob 1.8s ease-in-out infinite}
+.avatar small{display:block;font-size:15px;font-weight:900}
+@keyframes bob{50%{transform:translateY(-9px) rotate(-2deg)}}
+.statement{font-size:clamp(25px,4.3vw,44px);font-weight:1000;text-align:center;padding:30px 15px;border-radius:22px;background:#f8fafc;border:3px dashed #60a5fa}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.fact{background:#dcfce7;color:#166534;border:3px solid #86efac}.bluff{background:#fee2e2;color:#991b1b;border:3px solid #fca5a5}
+.feedback{text-align:center;min-height:48px;font-size:20px;font-weight:900;margin:13px}.next{display:none;margin:auto;background:var(--blue);color:white}
+.result{display:none;text-align:center}.bigscore{font-size:65px;font-weight:1000;color:var(--blue)}.stars{font-size:40px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:10}.piece{position:absolute;width:9px;height:16px;animation:fall 1.7s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.leaderboard{text-align:left;margin-top:20px}.row{display:flex;justify-content:space-between;padding:11px 13px;border-radius:11px;margin:6px 0;background:#eff6ff;font-weight:900}.row:nth-child(2){background:#fef3c7}.row:nth-child(3){background:#f1f5f9}
+.hidden{display:none!important}
+@media(max-width:780px){.setup-grid,.hud,.arena{grid-template-columns:1fr}.avatar{font-size:60px}.answers{grid-template-columns:1fr}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div id="confetti"></div>
+<header><div class="flag"></div><h1>🇵🇭 Sipnayan Showdown!</h1><div class="subtitle">INTEGER FACT OR BLUFF • GRADE 7 MATH</div></header>
+<div class="wrap">
+<section class="card" id="setup">
+<h2>🎮 Pili ka ng Hamon!</h2>
+<div class="setup-grid">
+<div><label>Difficulty</label><select id="level"><option value="easy">🟢 Easy</option><option value="average">🟡 Average</option><option value="difficult">🔴 Difficult</option></select></div>
+<div><label>Questions</label><select id="count"><option>10</option><option>15</option><option>20</option></select></div>
+<button class="primary" onclick="start()">START • LABAN! 🚩</button>
+</div>
+<p><b>Paraan ng laro:</b> Basahin ang pahayag. FACT ba o BLUFF? May <b>3 lives ❤️</b> at limitadong oras bawat tanong. Think fast, but think mathematically!</p>
+</section>
+
+<section class="card game" id="game">
+<div class="hud">
+<div class="badge" id="lvl">🟢 EASY</div><div class="badge">❓ <span id="q">1</span>/<span id="total">10</span></div>
+<div class="badge hearts" id="lives">❤️❤️❤️</div><div class="badge timer">⏱️ <span id="time">15</span>s</div>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="arena">
+<div class="avatar" id="hero">🧑‍🏫<small>Teacher Champ</small></div>
+<div class="statement" id="statement">...</div>
+<div class="avatar" id="rival">🧑‍🎓<small>Integer Ace</small></div>
+</div>
+<div class="answers"><button class="fact" onclick="answer(true)">✅ FACT</button><button class="bluff" onclick="answer(false)">❌ BLUFF</button></div>
+<div class="feedback" id="feedback"></div>
+<button class="next" id="next" onclick="next()">NEXT ➜</button>
+</section>
+
+<section class="card result" id="result">
+<h2>🏆 Panalo sa Sipnayan Showdown!</h2><div class="bigscore" id="final">0</div><div id="pct"></div><div class="stars" id="stars"></div><p id="message"></p>
+<div class="leaderboard"><h3>🏅 Mini Leaderboard</h3><div id="board"></div></div>
+<button class="gold" onclick="reset()">🔄 Laro Ulit</button>
+</section>
+</div>
+
+<script>
+const bank={
+easy:[
+["−3 is less than +2.",1],["+5 is greater than +1.",1],["−7 is greater than −2.",0],["The opposite of −6 is +6.",1],["0 is a positive integer.",0],["−4 + 4 = 0.",1],["+8 − 3 = +5.",1],["−2 is to the left of −5.",0],["|−9| = 9.",1],["−1 is greater than 0.",0],["+3 + (−7) = −4.",1],["−5 + (−2) = −7.",1]],
+average:[
+["−8 + 13 = +5.",1],["−6 − (−4) = −2.",1],["(−3)(−4) = −12.",0],["(+24) ÷ (−6) = −4.",1],["The sum of two negative integers is always negative.",1],["Different signs always give a positive product.",0],["−15 is greater than −20.",1],["|−12| − |+5| = 7.",1],["−4 + 9 − 6 = −1.",1],["−2(−5) + (−3) = 7.",1],["6 units from 0 can be +6 or −6.",1],["−18 ÷ 3 + 2 = −4.",1]],
+difficult:[
+["−3[4 + (−7)] = +9.",1],["(−6)² − 5(−2) = 46.",1],["−24 ÷ [3(−2)] = −4.",0],["−5 + 2(−3) − (−4) = −7.",1],["[−8 − (−3)](−2) = +10.",1],["−2³ = +8.",0],["(−2)³ + 3² = +1.",1],["−30 ÷ (−5) − 4 = 2.",1],["If a − (−7) = −2, then a = −9.",1],["−4[−2 + 5] = −12.",1],["The absolute value of a number is never negative.",1],["−2(3 − 7) + (−5) = +3.",1]]
+};
+let qs=[],i=0,score=0,lives=3,truth=false,done=false,timer=null,seconds=15;
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function start(){
+ const lev=document.getElementById("level").value,n=+document.getElementById("count").value;
+ qs=shuffle(bank[lev]).slice(0,n);i=0;score=0;lives=3;
+ setup.style.display="none";result.style.display="none";game.style.display="block";
+ lvl.textContent=lev==="easy"?"🟢 EASY":lev==="average"?"🟡 AVERAGE":"🔴 DIFFICULT";total.textContent=n;show();
+}
+function show(){
+ done=false;clearInterval(timer);seconds=15;time.textContent=seconds;
+ [statement,feedback].forEach(x=>x.textContent="");
+ truth=!!qs[i][1];statement.textContent=qs[i][0];q.textContent=i+1;
+ bar.style.width=(i/qs.length*100)+"%";livesEl();
+ document.querySelectorAll(".answers button").forEach(b=>b.disabled=false);nextBtn.style.display="none";
+ timer=setInterval(()=>{seconds--;time.textContent=seconds;if(seconds<=0){clearInterval(timer);answer(!truth,true)}},1000);
+}
+const livesEl=()=>lives.textContent="❤️".repeat(lives)+"🖤".repeat(3-lives);
+function beep(ok){
+ try{let c=window.AudioContext||window.webkitAudioContext,a=new c(),o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=ok?760:190;g.gain.value=.12;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(ok?.25:.4))}catch(e){}
+}
+function answer(choice,timeout=false){
+ if(done)return;done=true;clearInterval(timer);document.querySelectorAll(".answers button").forEach(b=>b.disabled=true);
+ let ok=choice===truth;
+ if(ok){score+=10;beep(true);feedback.innerHTML=timeout?"⏰ Time was up, but that choice was correct!":"🎉 Tama! FACT/BLUFF mastery!";
+ hero.textContent="🧑‍🏫";rival.textContent="🤩";if(score%30===0)confetti();
+ }else{lives--;beep(false);feedback.innerHTML=timeout?"⏰ Time's up!":"💡 Not quite!";
+ feedback.innerHTML+=` The answer is <b>${truth?"FACT":"BLUFF"}</b>.`;hero.textContent="😮";rival.textContent="😏";livesEl()}
+ feedback.style.color=ok?"#15803d":"#b91c1c";nextBtn.style.display="block";bar.style.width=((i+1)/qs.length*100)+"%";
+}
+function next(){i++;if(i<qs.length&&lives>0)show();else finish()}
+function confetti(){
+ for(let n=0;n<70;n++){let p=document.createElement("i");p.className="piece";p.style.left=Math.random()*100+"vw";p.style.top="-20px";p.style.background=["#0038a8","#ce1126","#fcd116","#16a34a","#7c3aed"][n%5];p.style.animationDelay=Math.random()*.4+"s";document.getElementById("confetti").appendChild(p);setTimeout(()=>p.remove(),2200)}
+}
+function finish(){
+ clearInterval(timer);game.style.display="none";result.style.display="block";
+ let pct=Math.round(score/(qs.length*10)*100);final.textContent=`${score}/${qs.length*10}`;document.getElementById("pct").textContent=pct+"% correct";
+ stars.textContent=pct>=90?"⭐⭐⭐⭐⭐":pct>=75?"⭐⭐⭐⭐":pct>=60?"⭐⭐⭐":pct>=40?"⭐⭐":"⭐";
+ message.textContent=lives===0?"Naubos ang lives! Practice pa, then rematch!":pct>=90?"INTEGER MASTER! Astig ang iyong sipnayan!":pct>=75?"Ang galing! Malapit ka nang maging Integer Master!":"Good try! Balik tayo at hasain ang integer skills!";
+ let name=prompt("Enter your nickname for the local leaderboard:","Math Champ")||"Math Champ";
+ let scores=JSON.parse(localStorage.getItem("integerBoard")||"[]");scores.push({name:name.slice(0,18),score:score,pct:pct});
+ scores.sort((a,b)=>b.score-a.score);scores=scores.slice(0,5);localStorage.setItem("integerBoard",JSON.stringify(scores));
+ board.innerHTML=scores.map((x,k)=>`<div class="row"><span>${["🥇","🥈","🥉","4️⃣","5️⃣"][k]} ${x.name}</span><span>${x.score} pts • ${x.pct}%</span></div>`).join("");
+ confetti();
+}
+function reset(){result.style.display="none";setup.style.display="block"}
+const game=document.getElementById("game"),setup=document.getElementById("setup"),result=document.getElementById("result"),statement=document.getElementById("statement"),feedback=document.getElementById("feedback"),nextBtn=document.getElementById("next"),time=document.getElementById("time"),lives=document.getElementById("lives"),q=document.getElementById("q"),total=document.getElementById("total"),lvl=document.getElementById("lvl"),bar=document.getElementById("bar"),hero=document.getElementById("hero"),rival=document.getElementById("rival"),final=document.getElementById("final"),pct=document.getElementById("pct"),stars=document.getElementById("stars"),message=document.getElementById("message"),board=document.getElementById("board");
+</script>
+</body>
+</html>
